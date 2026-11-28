@@ -3,7 +3,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
 const src=html.match(/<script id="engine">([\s\S]*?)<\/script>/)[1];
-const {recommend,PLANS,TI,SETS,OOPS,TWEAKS,TABS}=vm.runInNewContext(src+'\n;({recommend,PLANS,TI,SETS,OOPS,TWEAKS,TABS})');
+const {recommend,PLANS,TI,SETS,OOPS,TWEAKS,TABS,parseStats,statsToInputs}=vm.runInNewContext(src+'\n;({recommend,PLANS,TI,SETS,OOPS,TWEAKS,TABS,parseStats,statsToInputs})');
 const base={formation:'4-4-2',mentality:'balanced',style:'unknown',line:'standard',strength:'even',dribblers:false,weakPassers:false,canPress:false};
 const r=o=>recommend({...base,...o});
 const opts=Object.fromEntries(TI.map(t=>[t.name,t.opts]));
@@ -199,4 +199,33 @@ test('5-2-1-2 DM AM in and out of possession', () => {
 test('4-1-2-1-2 DM WB in possession: no count-the-middle warning from its own counter', () => {
   const x=r({formation:'4-1-2-1-2 DM WB'});
   assert.equal(x.shape.oop,'3-4-2-1');assert.equal(x.warns.some(w=>w.includes('shape counter')),false);
+});
+
+// Real tesseract output (PSM 6, scaled + inverted) of a Team Stats screen: three panels per row.
+const OCR=`Possession Rank Shooting Rank Chance Creation Rank
+Average Possession 60% 1st Shots per Game 10.32 22nd Expected Goals per Game 1.06 20th
+Pass Completion Ratio (%) 89% 1st Conversion Rate (%) 9% 14th Crosses Attempted per Game 35.77 6th
+Opposition Passes Per Defensive Action 13.62 6th High Intensity Sprints 1053 21st Expected Goals Against per Game 1.28 17th
+Average Defensive Line Height per game (Yards) 41.68 5th High Intensity Sprints Per 90 47.9 - Shots Faced per Game 11.59 13th
+Tackles Won per Game 7.45 10th Headers Attempted per Game 41.86 24th Conceded per Game 1.23 18th
+Interceptions per Game 25.41 14th Headers Won Ratio (%) 52% 5th Clean Sheets Per 90 0.32 -`;
+test('stats screenshot text parses label -> value + rank', () => {
+  const {stats:s,n}=parseStats(OCR);assert.equal(n,24);
+  assert.deepEqual({...s.poss},{v:60,rank:1});assert.deepEqual({...s.ppda},{v:13.62,rank:6});
+  assert.deepEqual({...s.lineHeight},{v:41.68,rank:5});assert.deepEqual({...s.airPct},{v:52,rank:5});
+  assert.equal(s.xga.v,1.28);assert.equal(s.crosses.rank,6);
+  assert.deepEqual({...parseStats('nothing here').stats},{});
+});
+test('stats fill the form: possession side, high line, short passing, counter-vulnerable', () => {
+  const {set,notes}=statsToInputs(parseStats(OCR));
+  assert.deepEqual({...set},{trigger:'balanced',line:'higher',directness:'shorter',style:'possession',strongAir:true,weakAir:false,counterVuln:true});
+  assert.ok(notes.some(n=>n.includes('5th of 24')));
+  for(const[k,v]of Object.entries(set))if(typeof v==='string')assert.ok(html.includes(`name="${k}"`)&&html.includes(`value="${v}"`),`${k}=${v} is a form option`);
+});
+test('stats: pressing, deep-lying and crossing sides', () => {
+  const s=(o)=>statsToInputs({n:20,stats:Object.fromEntries(Object.entries(o).map(([k,v])=>[k,Array.isArray(v)?{v:v[0],rank:v[1]}:{v,rank:null}]))}).set;
+  assert.equal(s({ppda:8.5}).trigger,'muchMore');assert.equal(s({ppda:8.5}).engage,'high');
+  assert.equal(s({poss:38,lineHeight:[30,20],xga:[1,20]}).style,'bus');
+  assert.equal(s({poss:50,crosses:[30,2],xga:[1,20]}).style,'wing');
+  assert.equal(s({poss:50}).style,undefined);
 });

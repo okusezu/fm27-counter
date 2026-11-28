@@ -84,6 +84,9 @@ h3.big{font-size:16px;color:var(--accent);margin-top:0}
 </div>
 <div class="box">
   <h2 class="oppo">OPPOSITION SETUP</h2>
+  <button type="button" id="statsBtn" style="margin:0 0 6px">Read their stats screenshot</button>
+  <input type="file" id="statsFile" accept="image/*" hidden>
+  <p class="why" id="statsMsg" style="margin:0 0 12px">Upload (or paste) their Team Stats screen and Spygate fills in what it can below.</p>
   <label>Their formation (in possession)<select name="formation"></select></label>
   <label>Their formation (out of possession)<select name="oopShape"></select></label>
   <label>Their mentality<select name="mentality">
@@ -394,6 +397,43 @@ const TWEAKS=[
 const highLine=o=>o.line==='higher'||o.line==='muchHigher';
 const tweakOn=(t,o)=>t.when?t.when(o):t.value?o[t.key]===t.value:!!o[t.key];
 
+// ---------- stats screenshot ----------
+// The opposition's Team Stats screen, read by OCR as rows ("Label value rank Label value rank ...").
+const STATS={poss:'Average Possession',passPct:'Pass Completion Ratio',crosses:'Crosses Attempted per Game',
+  ppda:'Opposition Passes Per Defensive Action',lineHeight:'Average Defensive Line Height per game',
+  airPct:'Headers Won Ratio',xga:'Expected Goals Against per Game'};
+function parseStats(text){
+  const t=text.replace(/\s+/g,' '),out={};
+  for(const[k,label]of Object.entries(STATS)){
+    // Label, anything that isn't a digit (e.g. "(%)", "(Yards)"), the value, then an optional rank like 5th.
+    const m=t.match(new RegExp(label.replace(/ /g,'\\s*')+'[^\\d]{0,20}?(\\d+(?:\\.\\d+)?)%?(?:\\s+(\\d+)(?:st|nd|rd|th))?','i'));
+    if(m)out[k]={v:+m[1],rank:m[2]?+m[2]:null};
+  }
+  // League size = the biggest rank anywhere on screen (every stat is ranked against the same league).
+  return {stats:out,n:Math.max(0,...[...t.matchAll(/\b(\d+)(?:st|nd|rd|th)\b/g)].map(x=>+x[1]))};
+}
+// Thresholds are our own reading of typical FM numbers (own); ranks are 1st = highest.
+const ord=r=>r+(["st","nd","rd"][((r+90)%100-10)%10-1]||"th");
+function statsToInputs({stats:s,n}){
+  n=Math.max(12,n||0);const top=r=>r&&r<=n/4,bottom=r=>r&&r>n*3/4;
+  const set={},notes=[],put=(k,v,why)=>{set[k]=v;notes.push(why);};
+  if(s.ppda){const p=s.ppda.v;
+    if(p<=9){put('trigger','muchMore',`Pressing intensity: Much More Often - they allow ${p} passes per defensive action`);put('engage','high','Line of engagement: High Press - they press that hard');}
+    else if(p<=11)put('trigger','more',`Pressing intensity: More Often - ${p} passes per defensive action`);
+    else if(p>=15)put('trigger','less',`Pressing intensity: Less Often - ${p} passes per defensive action`);
+    else put('trigger','balanced',`Pressing intensity: Balanced - ${p} passes per defensive action`);}
+  const high=top(s.lineHeight?.rank),low=bottom(s.lineHeight?.rank);
+  if(s.lineHeight?.rank)put('line',high?'higher':low?'lower':'standard',`Defensive line: ${high?'Higher':low?'Lower':'Standard'} - line height ${s.lineHeight.v} yards, ${ord(s.lineHeight.rank)} of ${n}`);
+  if(s.passPct){const p=s.passPct.v;put('directness',p>=86?'shorter':p<=74?'moreDirect':'standard',`Passing directness: ${p>=86?'Shorter':p<=74?'More Direct':'Standard'} - ${p}% pass completion`);}
+  if(s.poss){const p=s.poss.v,cross=top(s.crosses?.rank);
+    const st=p>=55?'possession':cross?'wing':p<=42?(low?'bus':'direct'):null;
+    if(st)put('style',st,`Playstyle: ${STYLE_NAME[st]} (best guess) - ${p}% possession${cross?`, crosses ${ord(s.crosses.rank)} of ${n}`:''}`);}
+  if(s.airPct?.rank){set.strongAir=!!top(s.airPct.rank);set.weakAir=!!bottom(s.airPct.rank);
+    if(set.strongAir||set.weakAir)notes.push(`${set.strongAir?'Strong':'Weak'} in the air - ${s.airPct.v}% headers won, ${ord(s.airPct.rank)} of ${n}`);}
+  if(s.xga){set.counterVuln=!!(high&&s.xga.v>=1.2);if(set.counterVuln)notes.push(`Vulnerable to counter-attacks - high line and ${s.xga.v} xG against per game`);}
+  return {set,notes};
+}
+
 // ---------- engine ----------
 const STYLE_NAME={possession:'Control Possession',gegen:'Gegenpress',tiki:'Tiki-Taka',vtiki:'Vertical Tiki-Taka',wing:'Wing Play',route:'Route One',fluid:'Fluid Counter-Attack',direct:'Direct Counter-Attack',catenaccio:'Catenaccio',bus:'Park the Bus'};
 function score(o){
@@ -551,6 +591,33 @@ function render(){
   ${planTabs}</div>`;
 }
 form.addEventListener('change',()=>{force=null;render();});
+// Stats screenshot -> OCR (tesseract.js, loaded on first use) -> form. Scaled up and inverted to dark-on-light, read as
+// whole rows (PSM 6) so each label stays next to its value; read as columns it drops decimal points.
+const statsMsg=document.getElementById('statsMsg'),statsFile=document.getElementById('statsFile');
+let ocrLib;
+const loadOcr=()=>ocrLib??=new Promise((ok,fail)=>{const s=document.createElement('script');
+  s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';s.onload=()=>ok(window.Tesseract);s.onerror=()=>{ocrLib=null;fail(new Error('could not load the OCR library - check your connection'));};document.head.append(s);});
+async function readStats(file){
+  statsMsg.className='why';statsMsg.textContent='Reading the screenshot... (first time loads the OCR, a few seconds)';
+  try{
+    const img=await createImageBitmap(file),k=3,c=document.createElement('canvas');
+    c.width=img.width*k;c.height=img.height*k;const ctx=c.getContext('2d');ctx.drawImage(img,0,0,c.width,c.height);
+    const d=ctx.getImageData(0,0,c.width,c.height),px=d.data;
+    for(let i=0;i<px.length;i+=4){const g=255-(px[i]*.3+px[i+1]*.59+px[i+2]*.11);px[i]=px[i+1]=px[i+2]=g;}
+    ctx.putImageData(d,0,0);
+    const T=await loadOcr(),w=await T.createWorker('eng');
+    await w.setParameters({tessedit_pageseg_mode:'6'});
+    const text=(await w.recognize(c)).data.text;await w.terminate();
+    const {set,notes}=statsToInputs(parseStats(text));
+    if(!notes.length){statsMsg.className='warn';statsMsg.textContent="Couldn't find any team stats in that image - use the opposition's Team Stats screen.";return;}
+    for(const[k,v]of Object.entries(set))if(form[k])form[k].type==='checkbox'?form[k].checked=v:form[k].value=v;
+    statsMsg.innerHTML='Filled in from the screenshot - check them, then set the rest yourself:'+ul(notes);
+    form.dispatchEvent(new Event('change')); // re-renders and syncs the option buttons
+  }catch(e){statsMsg.className='warn';statsMsg.textContent='Screenshot not read: '+e.message;}
+}
+document.getElementById('statsBtn').addEventListener('click',()=>statsFile.click());
+statsFile.addEventListener('change',()=>{if(statsFile.files[0])readStats(statsFile.files[0]);statsFile.value='';});
+addEventListener('paste',e=>{const f=[...e.clipboardData.files].find(f=>f.type.startsWith('image/'));if(f){e.preventDefault();readStats(f);}});
 out.addEventListener('click',e=>{const p=e.target.closest('[data-plan]'),t=e.target.closest('[data-tile]');
   if(p){force=p.dataset.plan;render();}else if(t){tile=t.dataset.tile;render();}});
 // Side by side, drop the results so the folder's top edge (not its tabs) lines up with the Spygate title tile.
