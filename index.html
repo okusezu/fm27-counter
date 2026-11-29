@@ -524,7 +524,11 @@ const syncChips=(e)=>document.querySelectorAll('.chips').forEach(c=>{const v=c.p
 // Mini pitch for a formation card: GK at the bottom, then each line of the shape ('4-2-3-1' -> 4,2,3,1).
 const pitch=t=>{const rows=(t.match(/^\d(-\d)+/)||[''])[0].split('-').filter(Boolean).map(Number);
   const dot=(x,y,c)=>`<circle cx="${x}" cy="${y}" r="3.2" fill="${c}"/>`;
-  const body=rows.length?dot(30,72,'var(--soft)')+rows.map((n,r)=>{const y=62-r*(52/Math.max(rows.length,1));
+  const yOf=r=>62-r*(52/Math.max(rows.length,1));
+  // Back five: three centre-backs in a line, the wing-backs up level with the next line (the DM line).
+  const wb=rows[0]===5&&rows.length>1;
+  const body=rows.length?dot(30,72,'var(--soft)')+(wb?dot(5,yOf(1),'var(--accent)')+dot(55,yOf(1),'var(--accent)'):'')+rows.map((n,r)=>{const y=yOf(r);
+    if(wb&&r===0)n=3;
     const wide=r===rows.length-1&&n>=3; // front three+: wide forwards sit deeper than the striker(s)
     return Array.from({length:n},(_,i)=>dot(6+48*(i+1)/(n+1),y+(wide&&(i===0||i===n-1)?7:0),'var(--accent)')).join('');}).join('')
     :'<text x="30" y="47" text-anchor="middle" font-size="22" fill="var(--muted)">?</text>';
