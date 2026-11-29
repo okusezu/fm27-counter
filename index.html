@@ -27,9 +27,24 @@ select{display:block;width:100%;margin-top:3px;background:var(--bg);color:var(--
 .chips button:hover{color:var(--ink);border-color:var(--soft)}
 .chips button.on{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:700}
 .chips button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-.chips .br{flex-basis:100%;height:0} /* new row for the next back-line group */
+/* Formations: a carousel like Omarchy's wallpaper picker - selected card centred and big, neighbours small and dim. */
+.chips.car{--cw:92px;position:relative;flex-wrap:nowrap;align-items:center;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;
+  padding:8px calc(50% - var(--cw)/2);outline:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent)}
+.chips.car::-webkit-scrollbar{display:none}
+.chips.car button{flex:0 0 auto;width:var(--cw);padding:6px 4px 4px;scroll-snap-align:center;border-radius:8px;transform:scale(.72);opacity:.45;transition:transform .2s,opacity .2s,border-color .2s}
+.chips.car button svg{display:block;width:100%;height:auto;margin-bottom:3px}
+.chips.car.txt{--cw:124px}
+.chips.car.txt button{min-height:50px;display:flex;align-items:center;justify-content:center;text-align:center;padding:6px 8px;font-size:12.5px}
+.chips.car button:hover{opacity:.8}
+.chips.car button.on{transform:scale(1);opacity:1;background:var(--bg);color:var(--ink);border:2px solid var(--accent)}
+.car-title{font-size:16px;font-weight:700;letter-spacing:.06em;color:var(--ink);text-align:center}
+.car-nav{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:11px;margin-top:2px}
+.car-nav button{color:var(--soft);padding:0 8px}
+.shapes{display:grid;grid-template-columns:1fr 1fr;gap:20px}.shapes .field{margin:0;min-width:0;display:flex;flex-direction:column}.shapes .car-nav{margin-top:auto}
+@media(max-width:1000px){.shapes{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.chips.car button{transition:none}}
 .field{margin:0 0 14px;color:var(--soft)}
-.field select{display:none}
+.field select,select[hidden]{display:none}
 .chk{display:flex;gap:8px;align-items:flex-start}
 .chk input{accent-color:var(--accent);margin-top:3px}
 ul{margin:0;padding-left:18px}li{margin:2px 0}
@@ -66,8 +81,8 @@ h3.big{font-size:16px;color:var(--accent);margin-top:0}
 #intro h2{font-size:15px;margin:0 0 8px}
 #intro p{margin:0 0 10px}
 #intro button{margin-top:4px;color:var(--bg);background:var(--accent);border-color:var(--accent);font-weight:700;padding:4px 14px}
-#out{display:grid;gap:16px;align-content:start;min-width:0}
-#out>div{min-width:0} /* let the tab bar scroll instead of widening the page */
+.right,#out{display:grid;gap:16px;align-content:start;min-width:0}
+.right,#out>div{min-width:0} /* let the tab bar scroll instead of widening the page */
 </style></head><body>
 <canvas id="bg" aria-hidden="true"></canvas>
 <main>
@@ -82,7 +97,11 @@ h3.big{font-size:16px;color:var(--accent);margin-top:0}
   <label class="chk"><input type="checkbox" name="canPress">Most of my players have Aggression, Work Rate + Stamina 14+ (pressing legs)</label>
   <p class="why" style="margin:6px 0 0">Ticked: Control Possession, Catenaccio and Park the Bus get a Plan B high press.</p>
 </div>
-<div class="box">
+<div class="tabs" id="venueTabs" role="group" aria-label="Home, away or neutral">
+  <button type="button" class="tab" data-v="home">Home</button><button type="button" class="tab" data-v="away">Away</button><button type="button" class="tab" data-v="">Neutral</button>
+</div>
+<div class="box tabbed">
+  <select name="venue" hidden><option value="">Neutral</option><option value="home">Home</option><option value="away">Away</option></select>
   <h2 class="oppo">OPPOSITION SETUP</h2>
   <button type="button" id="statsBtn" style="margin:0 0 6px">Read their stats screenshot</button>
   <input type="file" id="statsFile" accept="image/*" hidden>
@@ -102,14 +121,15 @@ h3.big{font-size:16px;color:var(--accent);margin-top:0}
   <label>Pressing intensity<select name="trigger"><option value="less">Less Often</option><option value="balanced" selected>Balanced</option><option value="more">More Often</option><option value="muchMore">Much More Often</option></select></label>
   <label>Their line of engagement<select name="engage"><option value="low">Low Block</option><option value="mid" selected>Mid Block</option><option value="high">High Press</option></select></label>
   <label>Their passing directness<select name="directness"><option value="muchShorter">Much Shorter</option><option value="shorter">Shorter</option><option value="standard" selected>Standard</option><option value="moreDirect">More Direct</option><option value="muchMoreDirect">Much More Direct</option></select></label>
-  <label>Their tempo<select name="tempo"><option value="muchLower">Much Lower</option><option value="lower">Lower</option><option value="standard" selected>Standard</option><option value="higher">Higher</option><option value="muchHigher">Much Higher</option></select></label>
   <label>Their defensive line<select name="line"><option value="muchLower">Much Lower</option><option value="lower">Lower</option><option value="standard" selected>Standard</option><option value="higher">Higher</option><option value="muchHigher">Much Higher</option></select></label>
   <label>Compared to you, they are<select name="strength"><option value="weaker">Weaker</option><option value="even" selected>About even</option><option value="stronger">Stronger</option></select></label>
-  <label>Home or away?<select name="venue"><option value="">Not sure</option><option value="home">Home</option><option value="away">Away</option></select></label>
   <div id="scout"></div>
 </div>
 </form>
+<div class="right">
+<div class="box"><h2 class="oppo">THEIR FORMATION</h2><div class="shapes" id="shapes"></div></div>
 <section id="out"></section>
+</div>
 </main>
 <script id="engine">
 // ---------- data: transcribed from docs/fm27-counter-tactics.pdf and docs/fm27-formations-cheatsheet.pdf ----------
@@ -332,8 +352,8 @@ const OOPS={
 };
 // Central players per shape; 4-4-1-1 is the only OOP shape not in SHAPES.
 const MID={...Object.fromEntries(Object.entries(SHAPES).map(([k,v])=>[k,v.mid])),'4-4-1-1':3};
-// Extra settings for this opponent; they override the plan. Entries with `ask` become scout-report
-// questions on the form: a tick box, or a dropdown when several entries share a key with a `value`.
+// Extra settings for this opponent; they override the plan. Entries with `ask` become
+// opposition-report tick boxes on the form.
 // own:true = worked out here, not from the cheat sheets.
 const TWEAKS=[
   // Their Trigger Press setting (same options as yours).
@@ -356,8 +376,6 @@ const TWEAKS=[
   {when:o=>o.directness==='moreDirect'||o.directness==='muchMoreDirect',text:'Defensive Line Behaviour: Drop Off More - long balls test your defence; win the first header and the second ball (CBs: Heading, Jumping Reach, Strength)',why:'They play direct',own:true,set:{'Defensive Line Behaviour':'Drop Off More'}},
   // Their Tempo, from the game's staff feedback: lower = more control but more likely to dwell on the ball and gives the
   // other team time to regroup; higher = less time to regroup but less control and more rushed bad passes.
-  {when:o=>o.tempo==='lower'||o.tempo==='muchLower',text:'Trigger Press: More Often - a slow tempo means they dwell on the ball; close them down before they settle',why:'They play a low tempo',own:true,set:{'Trigger Press':'More Often'}},
-  {when:o=>o.tempo==='higher'||o.tempo==='muchHigher',text:"Defensive Transition: Regroup - they attack before you're set, so get back into shape; their rushed passes go astray, so let them make the mistakes",why:'They play a high tempo',own:true,set:{'Defensive Transition':'Regroup'}},
   // Game staff feedback: Step Up More compacts the space but is vulnerable to a well-timed pass in behind;
   // Drop Off More is safer against balls in behind but concedes more space.
   {when:o=>o.line==='lower'||o.line==='muchLower',text:"Pass Reception: Pass To Feet - no room in behind, so get players between their lines and onto the edge of the box; Shots From Distance: Encourage only with good Long Shots",why:'They play a deep line',own:true,set:{'Pass Reception':'Pass To Feet'}},
@@ -367,19 +385,6 @@ const TWEAKS=[
   {when:o=>o.venue==='home',text:'Mentality: your usual setting, or a notch higher - expect more of the ball at home',why:'Home',own:true},
   {when:o=>o.venue==='away'&&o.strength!=='weaker',text:'Mentality one notch lower than at home (e.g. Positive to Balanced, Balanced to Cautious); stay on your feet',why:'Away from home',own:true,mood:-1,set:{'Tackling':'Stay On Feet'}},
   {when:o=>o.venue==='away'&&o.strength==='weaker',text:'Away to a weaker side: keep your usual mentality - no need to drop a notch',why:'Away, but they are weaker',own:true},
-  // ---- scout report ----
-  {key:'goalsFrom',value:'crosses',ask:'Where do they score most of their goals from?',label:'Crosses',
-    text:'Stop the crosses: Cross Engagement: Stop Crosses, Pressing Trap inside - away from the touchline; wide players track back',why:'They score from crosses',own:true,
-    set:{'Cross Engagement':'Stop Crosses','Pressing Trap':'Trap Inside'}},
-  {key:'goalsFrom',value:'middle',ask:'Where do they score most of their goals from?',label:'Through the middle',
-    text:'Close the shooting space: Defensive Line Behaviour: Step Up More; Pressing Trap outside - force them wide',why:'They score through the middle',own:true,
-    set:{'Defensive Line Behaviour':'Step Up More','Pressing Trap':'Trap Outside'}},
-  {key:'concedeFrom',value:'crosses',ask:'Where do they concede most of their goals from?',label:'Crosses',
-    text:'Attack them wide: Attacking Width wider, Supporting Runs both flanks - get the ball into the box from the flanks',why:'They concede from crosses',own:true,
-    set:{'Attacking Width':'Wider','Supporting Runs':'Both Flanks'}},
-  {key:'concedeFrom',value:'middle',ask:'Where do they concede most of their goals from?',label:'Through the middle',
-    text:'Go through the middle: Attacking Width narrower, Patience - work the ball into the box',why:'They concede through the middle',own:true,
-    set:{'Attacking Width':'Narrower','Patience':'Work Ball Into Box'}},
   {key:'setPieces',ask:'Vulnerable at set pieces',text:'Play for Set Pieces: win corners and free kicks; tall players on corners, one on the edge of the box',
     why:'Vulnerable at set pieces',set:{'Play for Set Pieces':'Play for Set Pieces'}},
   {key:'weakAir',ask:'Weak in the air',text:'Crossing Style: Floated Crosses; a Target Forward to attack them',why:'Weak in the air',own:true,set:{'Crossing Style':'Floated Crosses'}},
@@ -496,13 +501,11 @@ const form=document.getElementById('form'),out=document.getElementById('out');
 const phone=matchMedia('(max-width:800px)');
 const KEY='fm27counter.inputs';let tile='weak',force=null; // tile = open tab; force = a clicked Plan A/B (reset by any input change)
 form.formation.innerHTML=Object.entries(SHAPES).map(([f,x])=>`<option value="${f}">${x.label||f}</option>`).join('');
-// Scout-report questions come from TWEAKS: shared key + value -> dropdown, otherwise a tick box.
+// Opposition-report questions come from TWEAKS (entries with `ask`), one tick box each.
 const asks={};for(const t of TWEAKS)if(t.ask)(asks[t.key]??=[]).push(t);
-// Dropdowns under 'Scout report', then the tick boxes under 'Opposition report'.
-const askList=Object.entries(asks),firstTick=askList.findIndex(([,ts])=>!ts[0].value);
-document.getElementById('scout').innerHTML='<h3>Scout report</h3>'+askList.map(([k,ts],i)=>ts[0].value
-  ?`<label>${ts[0].ask}<select name="${k}"><option value="">Not sure</option>${ts.map(t=>`<option value="${t.value}">${t.label}</option>`).join('')}</select></label>`
-  :`${i===firstTick?'<h3 style="text-decoration:underline;text-underline-offset:3px;margin-bottom:12px">Opposition report</h3>':''}<label class="chk"><input type="checkbox" name="${k}">${ts[0].ask}</label>`).join('');
+// Tick boxes under 'Opposition report'.
+document.getElementById('scout').innerHTML='<h3 style="text-decoration:underline;text-underline-offset:3px;margin-bottom:12px">Opposition report</h3>'+
+  Object.entries(asks).map(([k,ts])=>`<label class="chk"><input type="checkbox" name="${k}">${ts[0].ask}</label>`).join('');
 form.oopShape.innerHTML='<option value="">Not sure</option>'+Object.keys(OOPS).map(f=>`<option>${f}</option>`).join('');
 try{const saved=JSON.parse(localStorage.getItem(KEY)||'{}');
   for(const[k,v]of Object.entries(saved))if(form[k])form[k].type==='checkbox'?form[k].checked=v:form[k].value=v;}catch{}
@@ -510,12 +513,24 @@ if(form.formation.selectedIndex<0)form.formation.value='5-3-2'; // old saves: 5-
 if(form.style.selectedIndex<0)form.style.value='unknown';
 if(form.line.selectedIndex<0)form.line.value='standard';
 if(form.engage.selectedIndex<0)form.engage.value='mid';
-if(form.tempo.selectedIndex<0)form.tempo.value='standard';
 if(form.trigger.selectedIndex<0)form.trigger.value='balanced';
 if(form.directness.selectedIndex<0)form.directness.value='standard';
 // Dropdowns -> buttons: each <select> stays (hidden) as the value store, so saving and read() don't change.
-const syncChips=()=>form.querySelectorAll('.chips').forEach(c=>{const v=c.previousElementSibling.value;
-  c.querySelectorAll('button').forEach(b=>{const on=b.dataset.v===v;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});});
+const syncChips=(e)=>document.querySelectorAll('.chips').forEach(c=>{const v=c.previousElementSibling.value;
+  c.querySelectorAll('button').forEach(b=>{const on=b.dataset.v===v;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});
+  const b=c.classList.contains('car')&&c.querySelector('.on'); // carousel: slide the picked card to the middle (instant on load)
+  const n=c.nextElementSibling?.querySelector('.count');if(n&&b)n.textContent=`${[...c.children].indexOf(b)+1} / ${c.children.length}`;
+  if(b)c.scrollTo({left:b.offsetLeft-(c.clientWidth-b.offsetWidth)/2,behavior:e&&!matchMedia('(prefers-reduced-motion:reduce)').matches?'smooth':'instant'});});
+// Mini pitch for a formation card: GK at the bottom, then each line of the shape ('4-2-3-1' -> 4,2,3,1).
+const pitch=t=>{const rows=(t.match(/^\d(-\d)+/)||[''])[0].split('-').filter(Boolean).map(Number);
+  const dot=(x,y,c)=>`<circle cx="${x}" cy="${y}" r="3.2" fill="${c}"/>`;
+  const body=rows.length?dot(30,72,'var(--soft)')+rows.map((n,r)=>{const y=62-r*(52/Math.max(rows.length,1));
+    const wide=r===rows.length-1&&n>=3; // front three+: wide forwards sit deeper than the striker(s)
+    return Array.from({length:n},(_,i)=>dot(6+48*(i+1)/(n+1),y+(wide&&(i===0||i===n-1)?7:0),'var(--accent)')).join('');}).join('')
+    :'<text x="30" y="47" text-anchor="middle" font-size="22" fill="var(--muted)">?</text>';
+  return `<svg viewBox="0 0 60 80" aria-hidden="true"><rect x=".5" y=".5" width="59" height="79" fill="none" stroke="var(--line)"/>
+    <line x1="0" y1="40" x2="60" y2="40" stroke="var(--line)"/>${rows.length?'<circle cx="30" cy="40" r="7" fill="none" stroke="var(--line)"/>':''}
+    <rect x="18" y="68" width="24" height="12" fill="none" stroke="var(--line)"/>${body}</svg>`;};
 form.querySelectorAll('label>select').forEach(sel=>{
   const lab=sel.parentElement,field=document.createElement('div'),title=document.createElement('div');
   field.className='field';title.textContent=lab.textContent.replace(sel.textContent,'').trim();
@@ -524,17 +539,43 @@ form.querySelectorAll('label>select').forEach(sel=>{
   const keep=['5-2-3 Wide','5-2-3 Narrow']; // keeps its wording (user)
   const short=t=>!keep.includes(t)&&/^\d(-\d)+\b/.test(t)?t.match(/^\d(-\d)+/)[0]:t,opts=[...sel.options];
   const shown=o=>opts.filter(x=>short(x.text)===short(o.text)).length>1?o.text:short(o.text);
-  // Formations grouped by the back line, one row each: back four, back three, back five, then the rest ('Not sure' stays first).
+  // Formations in back-line order: back four, back three, back five, then the rest ('Not sure' stays first).
   const back=o=>{const d=/^\d-/.test(o.text)?+o.text[0]:0;return d?[0,5,4,2,1,3][d]:0;};
   const sorted=/^\d-/.test(opts.at(-1).text)?[...opts].sort((a,b)=>back(a)-back(b)):opts;
-  chips.innerHTML=sorted.map((o,i)=>(i&&back(o)!==back(sorted[i-1])?'<span class="br"></span>':'')+
-    `<button type="button" data-v="${o.value}"${shown(o)!==o.text?` title="${o.text}"`:''}>${shown(o)}</button>`).join('');
-  chips.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||sel.value===b.dataset.v)return;
-    sel.value=b.dataset.v;form.dispatchEvent(new Event('change'));});
-  field.append(title,sel,chips);lab.replaceWith(field);
+  const pick=v=>{if(sel.value===v)return;sel.value=v;form.dispatchEvent(new Event('change'));};
+  chips.addEventListener('click',e=>{const b=e.target.closest('button');if(b)pick(b.dataset.v);});
+  field.append(title,sel,chips);
+  // Every option list is a sliding strip (Omarchy wallpaper-picker style): arrow keys, the < > buttons, a click or a swipe move the pick.
+  const shape=sel.name==='formation'||sel.name==='oopShape';
+  chips.classList.add('car');if(!shape)chips.classList.add('txt');chips.tabIndex=0;
+  chips.innerHTML=sorted.map(o=>`<button type="button" tabindex="-1" data-v="${o.value}" title="${o.text}">${shape?pitch(o.text):''}${shown(o)}</button>`).join('');
+  const step=d=>{const i=sorted.findIndex(o=>o.value===sel.value),j=Math.min(sorted.length-1,Math.max(0,i+d));pick(sorted[j].value);};
+  let wheelAt=0;
+  // Formations take the plain wheel; in the long side panel the plain wheel stays page scrolling, so only sideways/shift scrolls flick.
+  chips.addEventListener('wheel',e=>{const d=shape?e.deltaY||e.deltaX:e.deltaX||(e.shiftKey?e.deltaY:0);if(!d)return;
+    e.preventDefault();const now=Date.now();if(now-wheelAt<180)return; // one card per notch on fast wheels/touchpads
+    wheelAt=now;step(Math.sign(d));},{passive:false});
+  // Touch swipe: whichever card the snap lands in the middle becomes the pick.
+  chips.addEventListener('scrollend',()=>{const mid=chips.scrollLeft+chips.clientWidth/2;
+    const b=[...chips.children].reduce((a,x)=>Math.abs(x.offsetLeft+x.offsetWidth/2-mid)<Math.abs(a.offsetLeft+a.offsetWidth/2-mid)?x:a);pick(b.dataset.v);});
+  chips.addEventListener('keydown',e=>{const d={ArrowLeft:-1,ArrowRight:1,Home:-99,End:99}[e.key];if(d){e.preventDefault();step(d);}});
+  const nav=document.createElement('div');nav.className='car-nav';
+  nav.innerHTML=`<button type="button" aria-label="Previous">&lt;</button><span class="count"></span><button type="button" aria-label="Next">&gt;</button>`;
+  const [prev,,next]=nav.children;prev.onclick=()=>step(-1);next.onclick=()=>step(1);
+  field.append(nav);
+  if(shape){
+    title.className='car-title';title.textContent=sel.name==='formation'?'IN POSSESSION':'OUT OF POSSESSION';
+    // Lives in the wide right-hand column for room; form="form" keeps the select in form.elements (read(), saving).
+    sel.setAttribute('form','form');document.getElementById('shapes').append(field);lab.remove();
+  }else lab.replaceWith(field);
 });
+// Home / Away / Neutral: folder tabs on the Opposition setup box (the hidden select holds the value).
+const venueTabs=document.getElementById('venueTabs');
+const syncVenue=()=>venueTabs.querySelectorAll('.tab').forEach(b=>{const on=b.dataset.v===form.venue.value;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);});
+venueTabs.addEventListener('click',e=>{const b=e.target.closest('.tab');if(b&&form.venue.value!==b.dataset.v){form.venue.value=b.dataset.v;form.dispatchEvent(new Event('change'));}});
+form.addEventListener('change',syncVenue);syncVenue();
 form.addEventListener('change',syncChips);syncChips();
-const read=()=>Object.fromEntries([...form.querySelectorAll('select,input')].map(e=>[e.name,e.type==='checkbox'?e.checked:e.value]));
+const read=()=>Object.fromEntries([...form.elements].filter(e=>e.name&&e.matches('select,input')).map(e=>[e.name,e.type==='checkbox'?e.checked:e.value]));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const li=(x,cls)=>`<li${cls?` class="${cls}"`:''}>${esc(x)}</li>`;
 const ul=(l,cls)=>`<ul>${l.map(x=>li(x,cls)).join('')}</ul>`;
@@ -574,7 +615,7 @@ function render(){
         <td>${t.opts.map(x=>x===s?`<span class="tag">${x}</span>`:x).join(' · ')}</td></tr>`;}).join('')}</table>
     <p class="why">Where a setting is a direction (higher, lower), pick the matching notch in game.</p>`],
     ['tweaks','Tweaks',`${big('TWEAKS FOR THIS OPPONENT')}
-    ${r.tweaks.length?`<ul>${r.tweaks.map(t=>`<li>${esc(t.text)} <span class="why">- ${esc(t.why)}</span></li>`).join('')}</ul>`:'<p class="why">No tweaks - the opposition setup and scout report don\'t call for any.</p>'}
+    ${r.tweaks.length?`<ul>${r.tweaks.map(t=>`<li>${esc(t.text)} <span class="why">- ${esc(t.why)}</span></li>`).join('')}</ul>`:'<p class="why">No tweaks - the opposition setup and opposition report don\'t call for any.</p>'}
     ${r.clashes.length?`<h3>Overrides in your team instructions</h3>${ul(r.clashes,'warn')}`:''}`],
   ];
   const planTabs=pair?`<div class="tabs under">${pair.map(k=>`<button type="button" class="tab${k===r.plan?' on':''}" data-plan="${k}" aria-pressed="${k===r.plan}">${ab(k)}</button>`).join('')}</div>`:'';
@@ -620,15 +661,16 @@ statsFile.addEventListener('change',()=>{if(statsFile.files[0])readStats(statsFi
 addEventListener('paste',e=>{const f=[...e.clipboardData.files].find(f=>f.type.startsWith('image/'));if(f){e.preventDefault();readStats(f);}});
 out.addEventListener('click',e=>{const p=e.target.closest('[data-plan]'),t=e.target.closest('[data-tile]');
   if(p){force=p.dataset.plan;render();}else if(t){tile=t.dataset.tile;render();}});
-// Side by side, drop the results so the folder's top edge (not its tabs) lines up with the Spygate title tile.
+phone.addEventListener?.('change',()=>render());
+// Side by side, drop the right column so its formation box lines up with the Spygate title tile.
+const right=document.querySelector('.right');
 function align(){
-  out.style.marginTop='0px';
-  const title=form.querySelector('.box'),panel=out.querySelector('[role=tabpanel]');
-  if(!title||!panel||out.getBoundingClientRect().left<form.getBoundingClientRect().right)return; // stacked on small screens
-  out.style.marginTop=Math.max(0,title.getBoundingClientRect().top-panel.getBoundingClientRect().top)+'px';
+  right.style.marginTop='0px';
+  const title=form.querySelector('.box');
+  if(right.getBoundingClientRect().left<form.getBoundingClientRect().right)return; // stacked on small screens
+  right.style.marginTop=Math.max(0,title.getBoundingClientRect().top-right.getBoundingClientRect().top)+'px';
 }
-const render0=render;render=()=>{render0();align();};
-addEventListener('resize',align);phone.addEventListener?.('change',()=>render());document.fonts?.ready.then(align);
+addEventListener('resize',align);document.fonts?.ready.then(align);align();
 render();
 // First visit (side-by-side layout only; phones have no tabs): point people at the tabs on the right.
 (()=>{const SEEN='fm27counter.introSeen';let seen=false;try{seen=!!localStorage.getItem(SEEN);}catch{}

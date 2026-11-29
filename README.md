@@ -1,11 +1,11 @@
 # Spygate - Your FM27 Assistant Manager
 
-A counter-tactic helper for Football Manager 27. Describe the opponent (their in and out of possession shapes, mentality, style, pressing, defensive line, and what the scout report says) and it gives you:
+A counter-tactic helper for Football Manager 27. Describe the opponent (their in and out of possession shapes, mentality, style, pressing, defensive line, and what the opposition report says) and it gives you:
 
 - a counter plan for each of FM27's 10 playstyles (Control Possession to Park the Bus), with the reasons it was picked
 - mentality, in and out of possession shapes, and in and out of possession instructions
 - your formation against theirs: their weak spot, the shape that counters it, and a warning if you're outnumbered in midfield
-- tweaks from the scout report (where they score and concede, set pieces, aerial strength, slow defenders, and more)
+- tweaks from the opposition report (set pieces, aerial strength, slow defenders, and more)
 - your **team instructions**: just the ones to change, with the setting to pick highlighted, and any overrides explained
 
 ## Use it
@@ -16,7 +16,7 @@ A counter-tactic helper for Football Manager 27. Describe the opponent (their in
 
 Against a Control Possession side in a 4-3-3 that presses often: the opposition's weakness tile, with Plan A / Plan B. Mentality and shape, tips, team instructions and tweaks are the other tabs.
 
-![Overview: opponent inputs, scout report and the recommended plan](screenshots/overview.png)
+![Overview: opponent inputs, opposition report and the recommended plan](screenshots/overview.png)
 
 Team instructions: only the ones to change, with the setting to pick highlighted.
 

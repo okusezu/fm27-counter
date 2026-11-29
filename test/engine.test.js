@@ -61,12 +61,6 @@ test('Bypass press only when they press (PDF: "if they press you")', () => {
     assert.equal(r({style,canPress,trigger:'more'}).set['Build-Up Strategy'],'Bypass Press');
   }
 });
-test('scout report: where they score decides crosses vs stepping up', () => {
-  const c=r({goalsFrom:'crosses'}).set,m=r({goalsFrom:'middle'}).set;
-  assert.equal(c['Cross Engagement'],'Stop Crosses');assert.equal(c['Pressing Trap'],'Trap Inside');
-  assert.equal(m['Defensive Line Behaviour'],'Step Up More');assert.equal(m['Pressing Trap'],'Trap Outside');
-  assert.equal(r({}).set['Defensive Line Behaviour'],undefined);
-});
 test('scout report: set pieces, and overrides of the plan are reported', () => {
   assert.equal(r({setPieces:true}).set['Play for Set Pieces'],'Play for Set Pieces');
   const x=r({mentality:'defensive',formation:'5-4-1',weakAir:true}); // bus plan says Low Crosses
@@ -74,13 +68,8 @@ test('scout report: set pieces, and overrides of the plan are reported', () => {
   assert.ok(x.clashes.some(c=>c.startsWith('Crossing Style: Floated Crosses (Weak in the air) replaces Low Crosses (plan)')));
 });
 test('every scout answer only sets real instructions', () => {
-  checkSet(r({goalsFrom:'crosses',setPieces:true,weakAir:true,slowDef:true,counterVuln:true,longShots:true,fouls:true,lateGoals:true}).set);
-  checkSet(r({goalsFrom:'middle',strongAir:true}).set);
-});
-test('scout report: where they concede decides wide vs central attack', () => {
-  assert.equal(r({concedeFrom:'crosses'}).set['Attacking Width'],'Wider');
-  assert.equal(r({concedeFrom:'middle'}).set['Attacking Width'],'Narrower');
-  checkSet(r({concedeFrom:'crosses'}).set);checkSet(r({concedeFrom:'middle'}).set);
+  checkSet(r({setPieces:true,weakAir:true,slowDef:true,counterVuln:true,longShots:true,fouls:true,lateGoals:true}).set);
+  checkSet(r({strongAir:true}).set);
 });
 test('5-2-3 Wide (2 DM, wing-backs + wingers): two strikers vs the back three, wing-play pointer', () => {
   const x=r({formation:'5-2-3 Wide'});
@@ -159,12 +148,6 @@ test('their line of engagement', () => {
   for(const engage of ['low','mid','high'])checkSet(r({engage}).set);
 });
 
-test('their tempo', () => {
-  for(const tempo of ['lower','muchLower'])assert.equal(r({tempo}).set['Trigger Press'],'More Often');
-  for(const tempo of ['higher','muchHigher'])assert.equal(r({tempo}).set['Defensive Transition'],'Regroup');
-  assert.ok(!r({tempo:'standard'}).tweaks.some(t=>/tempo/.test(t.why)));
-  checkSet(r({tempo:'lower'}).set);checkSet(r({tempo:'higher'}).set);
-});
 
 test('their passing directness', () => {
   for(const directness of ['shorter','muchShorter'])assert.equal(r({directness}).set['Trigger Press'],'More Often');
