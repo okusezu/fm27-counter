@@ -524,7 +524,8 @@ const syncChips=(e)=>document.querySelectorAll('.chips').forEach(c=>{const v=c.p
 // Mini pitch for a formation card: GK at the bottom, then each line of the shape ('4-2-3-1' -> 4,2,3,1).
 const pitch=t=>{const rows=(t.match(/^\d(-\d)+/)||[''])[0].split('-').filter(Boolean).map(Number);
   const dot=(x,y,c)=>`<circle cx="${x}" cy="${y}" r="3.2" fill="${c}"/>`;
-  const yOf=r=>62-r*(52/Math.max(rows.length,1));
+  // 5-2-x: the two are defensive midfielders, so that line (and the wing-backs on it) sits just in front of the back three.
+  const yOf=r=>r===1&&rows[0]===5&&rows[1]===2?50:62-r*(52/Math.max(rows.length,1));
   // Back five: three centre-backs in a line, the wing-backs up level with the next line (the DM line).
   const wb=rows[0]===5&&rows.length>1;
   const body=rows.length?dot(30,72,'var(--soft)')+(wb?dot(5,yOf(1),'var(--accent)')+dot(55,yOf(1),'var(--accent)'):'')+rows.map((n,r)=>{const y=yOf(r);
